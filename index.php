@@ -1,155 +1,87 @@
 <?php
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
 require "../db.php";
 
-$keyword = $_GET['q'] ?? "";
-
-if ($keyword != "") {
-    $stmt = $pdo->prepare("SELECT * FROM catbreeds WHERE is_visible=1 AND name_th LIKE :q ORDER BY id DESC");
-    $stmt->execute(['q' => "%$keyword%"]);
-} else {
-    $stmt = $pdo->query("SELECT * FROM catbreeds WHERE is_visible=1 ORDER BY id DESC");
-}
+$stmt = $pdo->query("SELECT * FROM catbreeds ORDER BY id DESC");
 ?>
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<title>Cat Breeds Gallery</title>
-<style>
-body {
-    font-family: 'Segoe UI', sans-serif;
-    background: #f2f4f8;
-    margin: 0;
-    padding: 20px;
-}
-.topbar {
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    margin-bottom:20px;
-}
-.admin-btn {
-    background:#1d4ed8;
-    color:white;
-    padding:10px 18px;
-    border-radius:8px;
-    text-decoration:none;
-    font-size:15px;
-    font-weight:bold;
-}
-.search-box input {
-    padding:8px 14px;
-    border-radius:20px;
-    border:1px solid #ccc;
-}
-h1 { text-align:center; }
-
-.grid {
-    display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
-    gap:20px;
-}
-.card {
-    background:white;
-    border-radius:12px;
-    overflow:hidden;
-    box-shadow:0 4px 10px rgba(0,0,0,.1);
-}
-.card img {
-    width:100%;
-    height:180px;
-    object-fit:cover;
-}
-.info { padding:15px; }
-.detail-btn {
-    margin-top:10px;
-    background:#16a34a;
-    color:white;
-    padding:6px 12px;
-    border-radius:6px;
-    border:none;
-    cursor:pointer;
-}
-
-/* Popup */
-.modal {
-    display:none;
-    position:fixed;
-    top:0; left:0;
-    width:100%; height:100%;
-    background:rgba(0,0,0,0.6);
-}
-.modal-content {
-    background:white;
-    width:500px;
-    max-width:90%;
-    margin:80px auto;
-    border-radius:10px;
-    padding:20px;
-    position:relative;
-}
-.close {
-    position:absolute;
-    right:15px;
-    top:10px;
-    cursor:pointer;
-    font-size:18px;
-}
-</style>
+    <meta charset="UTF-8">
+    <title>Back-end จัดการสายพันธุ์แมว</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            padding: 30px;
+        }
+        h2 {
+            margin-bottom: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background: #2563eb;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background: #f9fafb;
+        }
+        .btn {
+            padding: 6px 10px;
+            text-decoration: none;
+            border-radius: 4px;
+            color: white;
+            font-size: 13px;
+        }
+        .btn-add { background: #16a34a; }
+        .btn-edit { background: #0ea5e9; }
+        .btn-del { background: #dc2626; }
+        .btn-front { background: #4b5563; }
+    </style>
 </head>
 <body>
 
-<div class="topbar">
-    <a class="admin-btn" href="../back_end/index.php">⬅ กลับไป Admin</a>
-    <form class="search-box" method="get">
-        <input type="text" name="q" placeholder="ค้นหาชื่อแมว..." value="<?= htmlspecialchars($keyword) ?>">
-    </form>
-</div>
+<a class="btn btn-front" href="../front_end/index.php">ไปหน้า Front-end</a>
+<h2>ระบบจัดการสายพันธุ์แมว (Admin)</h2>
+<br>
+<a class="btn btn-add" href="add.php">➕ เพิ่มสายพันธุ์</a>
+<br><br>
 
-<h1>🐱 แกลเลอรีสายพันธุ์แมว</h1>
+<table>
+    <tr>
+        <th>ID</th>
+        <th>ชื่อไทย</th>
+        <th>ชื่ออังกฤษ</th>
+        <th>สถานะ</th>
+        <th>จัดการ</th>
+    </tr>
+    <?php while($row = $stmt->fetch(PDO::FETCH_ASSOC)) { ?>
+    <tr>
+        <td><?= $row['id'] ?></td>
+        <td><?= $row['name_th'] ?></td>
+        <td><?= $row['name_en'] ?></td>
+        <td><?= $row['is_visible'] ? "แสดง" : "ซ่อน" ?></td>
+        <td>
+            <a class="btn btn-edit" href="edit.php?id=<?= $row['id'] ?>">แก้ไข</a>
+            <a class="btn btn-del" href="delete.php?id=<?= $row['id'] ?>" onclick="return confirm('ลบจริงไหม?')">ลบ</a>
+            <a class="button" href="toggle.php?id=<?= $row['id'] ?>">ซ่อน/แสดง</a>
 
-<div class="grid">
-<?php while($row = $stmt->fetch(PDO::FETCH_ASSOC)) { ?>
-<div class="card">
-    <img src="<?= $row['image_url'] ?>">
-    <div class="info">
-        <h3><?= $row['name_th'] ?></h3>
-        <small><?= $row['name_en'] ?></small>
-        <p><?= mb_substr($row['description'],0,80) ?>...</p>
-        <button class="detail-btn"
-        onclick='openModal(
-            <?= json_encode($row["name_th"]) ?>,
-            <?= json_encode($row["name_en"]) ?>,
-            <?= json_encode($row["description"]) ?>,
-            <?= json_encode($row["image_url"]) ?>
-        )'>ดูรายละเอียด</button>
-    </div>
-</div>
-<?php } ?>
-</div>
-
-<div class="modal" id="detailModal">
-    <div class="modal-content">
-        <span class="close" onclick="closeModal()">✖</span>
-        <h2 id="mNameTh"></h2>
-        <h4 id="mNameEn"></h4>
-        <img id="mImg" style="width:100%;border-radius:8px;margin:10px 0;">
-        <p id="mDesc"></p>
-    </div>
-</div>
-
-<script>
-function openModal(th,en,desc,img){
-    mNameTh.innerText = th;
-    mNameEn.innerText = en;
-    mDesc.innerText = desc;
-    mImg.src = img;
-    detailModal.style.display = "block";
-}
-function closeModal(){
-    detailModal.style.display = "none";
-}
-</script>
+        </td>
+    </tr>
+    <?php } ?>
+</table>
 
 </body>
 </html>
